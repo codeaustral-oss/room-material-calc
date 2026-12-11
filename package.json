@@ -1,0 +1,12 @@
+{
+  "name": "room-material-calc",
+  "version": "1.0.0",
+  "description": "Zero-dependency room paint, tile, flooring, and trim molding calculator (Metric & Imperial) with BOM CSV/JSON export.",
+  "type": "module",
+  "main": "calc.mjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "homepage": "https://codeaustral-oss.github.io/room-material-calc/"
+}

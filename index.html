@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Room Paint, Tile & Flooring Material Calculator — Free Open-Source Tool</title>
+  <meta name="description" content="Free zero-dependency architectural calculator for room paint gallons/liters, tile & flooring boxes (straight, diagonal, herringbone waste), baseboard molding, and budget BOM export." />
+  <style>
+    :root {
+      --bg: #f8f7f3; --surface: #ffffff; --ink: #181a1c; --muted: #5b616a;
+      --line: #dfddd6; --accent: #205493; --accent-soft: #eaf1f8; --good: #157347;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 24px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -0.025em; }
+    header p { margin: 0; color: var(--muted); max-width: 62ch; font-size: 0.96rem; }
+    .unit-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+    .unit-toggle button { border: 0; background: transparent; padding: 9px 14px; font: 600 0.86rem var(--sans); cursor: pointer; color: var(--muted); }
+    .unit-toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    .card h2 { margin: 0 0 14px; font-size: 1rem; letter-spacing: -0.01em; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 520px) { .fields, .fields.two { grid-template-columns: 1fr 1fr; } }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    input[type="number"], select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; font: 500 0.94rem var(--mono); color: var(--ink); background: #fff; }
+    input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+    .checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 16px; }
+    .checks label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 0.88rem; cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    .kpi.accent { background: var(--accent-soft); border-color: #bfd4ec; }
+    .kpi .k-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .kpi .k-val { font: 700 1.45rem var(--mono); color: var(--ink); margin-top: 2px; }
+    .kpi .k-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+    th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    td.num { text-align: right; font-family: var(--mono); font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 14px; border-radius: 8px; font: 600 0.86rem var(--sans); cursor: pointer; text-decoration: none; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { filter: brightness(0.96); }
+    footer { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 0.86rem; color: var(--muted); }
+    footer a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    @media print { .unit-toggle, .actions, footer { display: none; } body { background: #fff; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Room Material &amp; Renovation Calculator</h1>
+        <p>Instant bill of materials for paint, primer, tile/flooring boxes (with pattern waste), and trim molding. Runs 100% in your browser.</p>
+      </div>
+      <div class="unit-toggle" role="group" aria-label="Measurement system">
+        <button type="button" id="u-imp" aria-pressed="true">Imperial (ft / gal)</button>
+        <button type="button" id="u-met" aria-pressed="false">Metric (m / L)</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="Room dimensions and material specs">
+        <h2>1. Room Dimensions &amp; Openings</h2>
+        <div class="fields">
+          <label>Length (<span class="lu">ft</span>)<input id="length" type="number" step="0.1" min="0.5" value="15" /></label>
+          <label>Width (<span class="lu">ft</span>)<input id="width" type="number" step="0.1" min="0.5" value="12" /></label>
+          <label>Ceiling Height (<span class="lu">ft</span>)<input id="height" type="number" step="0.1" min="1" value="9" /></label>
+        </div>
+        <div class="fields two">
+          <label>Doors (subtracted)<input id="doors" type="number" step="1" min="0" value="1" /></label>
+          <label>Windows (subtracted)<input id="windows" type="number" step="1" min="0" value="2" /></label>
+        </div>
+
+        <h2>2. Paint &amp; Primer Specs</h2>
+        <div class="fields">
+          <label>Paint Coats<input id="coats" type="number" min="1" max="4" value="2" /></label>
+          <label>Coverage (<span class="cu">sq ft/gal</span>)<input id="paintCoverage" type="number" step="1" min="1" value="350" /></label>
+          <label>Price / <span class="pu">gal</span> ($)<input id="paintUnitPrice" type="number" step="1" min="0" value="42" /></label>
+        </div>
+        <div class="checks">
+          <label><input id="includeCeiling" type="checkbox" /> Include ceiling paint</label>
+          <label><input id="includePrimer" type="checkbox" checked /> Include 1 primer coat</label>
+        </div>
+
+        <h2>3. Flooring / Tile &amp; Molding</h2>
+        <div class="fields">
+          <label>Pattern Waste
+            <select id="layout">
+              <option value="straight">Straight (+10%)</option>
+              <option value="diagonal">Diagonal (+15%)</option>
+              <option value="herringbone">Herringbone (+20%)</option>
+            </select>
+          </label>
+          <label>Box Coverage (<span class="au">sq ft</span>)<input id="boxCoverage" type="number" step="0.1" min="0.1" value="20" /></label>
+          <label>Price / Box ($)<input id="boxUnitPrice" type="number" step="1" min="0" value="58" /></label>
+        </div>
+        <div class="fields two">
+          <label>Baseboard Price / <span class="lu">ft</span> ($)<input id="trimUnitPrice" type="number" step="0.1" min="0" value="2.1" /></label>
+          <label>Primer Price / <span class="pu">gal</span> ($)<input id="primerUnitPrice" type="number" step="1" min="0" value="28" /></label>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Bill of materials">
+        <h2>Bill of Materials &amp; Budget</h2>
+        <div class="kpis">
+          <div class="kpi accent">
+            <div class="k-label">Estimated Material Budget</div>
+            <div class="k-val" id="out-total">$0</div>
+            <div class="k-sub" id="out-per-area">$0 / sq ft</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Flooring / Tile Needed</div>
+            <div class="k-val" id="out-boxes">0 boxes</div>
+            <div class="k-sub" id="out-floor-area">0 sq ft incl. waste</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Paint Required</div>
+            <div class="k-val" id="out-paint">0 gal</div>
+            <div class="k-sub" id="out-paint-sub">0 exact + primer</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Baseboard Molding</div>
+            <div class="k-val" id="out-trim">0 ft</div>
+            <div class="k-sub" id="out-crown">Crown: 0 ft</div>
+          </div>
+        </div>
+
+        <table>
+          <thead><tr><th>Metric</th><th style="text-align:right">Value</th></tr></thead>
+          <tbody id="out-table"></tbody>
+        </table>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="btn-csv">Download BOM (CSV)</button>
+          <button type="button" class="btn" id="btn-json">Copy JSON</button>
+          <button type="button" class="btn" onclick="window.print()">Print Shopping List</button>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <span>MIT Open Source · <a href="https://github.com/codeaustral-oss/room-material-calc">GitHub Repository</a></span>
+      <span>Want to preview paint, tile &amp; flooring on your real room photo with editable layers? Try <a href="https://roomrenovation.ai/">RoomRenovation AI</a>.</span>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { calculateRoomMaterials, formatBomCsv } from "./calc.mjs";
+    let unit = "imperial";
+    let lastResult = null;
+    const $ = (id) => document.getElementById(id);
+    const ids = ["length","width","height","doors","windows","coats","paintCoverage","paintUnitPrice","primerUnitPrice","layout","boxCoverage","boxUnitPrice","trimUnitPrice","includeCeiling","includePrimer"];
+
+    function setUnit(next) {
+      if (unit === next) return;
+      unit = next;
+      $("u-imp").setAttribute("aria-pressed", String(unit === "imperial"));
+      $("u-met").setAttribute("aria-pressed", String(unit === "metric"));
+      const m = unit === "metric";
+      $("length").value = m ? 4.5 : 15;
+      $("width").value = m ? 3.6 : 12;
+      $("height").value = m ? 2.7 : 9;
+      $("paintCoverage").value = m ? 10 : 350;
+      $("paintUnitPrice").value = m ? 14 : 42;
+      $("primerUnitPrice").value = m ? 10 : 28;
+      $("boxCoverage").value = m ? 1.85 : 20;
+      $("trimUnitPrice").value = m ? 6.5 : 2.1;
+      document.querySelectorAll(".lu").forEach((el) => (el.textContent = m ? "m" : "ft"));
+      document.querySelectorAll(".au").forEach((el) => (el.textContent = m ? "m²" : "sq ft"));
+      document.querySelectorAll(".pu").forEach((el) => (el.textContent = m ? "L" : "gal"));
+      document.querySelectorAll(".cu").forEach((el) => (el.textContent = m ? "m²/L" : "sq ft/gal"));
+      render();
+    }
+
+    function render() {
+      const r = calculateRoomMaterials({
+        unit,
+        length: $("length").value,
+        width: $("width").value,
+        height: $("height").value,
+        doors: $("doors").value,
+        windows: $("windows").value,
+        coats: $("coats").value,
+        paintCoverage: $("paintCoverage").value,
+        paintUnitPrice: $("paintUnitPrice").value,
+        primerUnitPrice: $("primerUnitPrice").value,
+        layout: $("layout").value,
+        boxCoverage: $("boxCoverage").value,
+        boxUnitPrice: $("boxUnitPrice").value,
+        trimUnitPrice: $("trimUnitPrice").value,
+        includeCeiling: $("includeCeiling").checked,
+        includePrimer: $("includePrimer").checked,
+      });
+      lastResult = r;
+      const { areaUnit, lenUnit, paintUnit } = r.labels;
+      $("out-total").textContent = `$${r.totals.estimatedMaterialCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      $("out-per-area").textContent = `$${r.totals.costPerAreaUnit} / ${areaUnit}`;
+      $("out-boxes").textContent = `${r.flooring.boxes} boxes`;
+      $("out-floor-area").textContent = `${r.flooring.neededArea} ${areaUnit} (+${r.flooring.wastePct}% ${r.flooring.layout})`;
+      $("out-paint").textContent = `${r.paint.containers} ${paintUnit}`;
+      $("out-paint-sub").textContent = `${r.paint.exactUnits} ${paintUnit} exact` + (r.paint.includePrimer ? ` + ${r.paint.primerContainers} ${paintUnit} primer` : "");
+      $("out-trim").textContent = `${r.molding.baseboardLinear} ${lenUnit}`;
+      $("out-crown").textContent = `Crown molding: ${r.molding.crownLinear} ${lenUnit}`;
+
+      const rows = [
+        ["Floor area", `${r.geometry.floorArea} ${areaUnit}`],
+        ["Room perimeter", `${r.geometry.perimeter} ${lenUnit}`],
+        ["Gross wall area", `${r.geometry.grossWallArea} ${areaUnit}`],
+        ["Doors & windows subtracted", `-${r.geometry.openingsArea} ${areaUnit}`],
+        ["Net paintable surface", `${r.geometry.paintableArea} ${areaUnit}`],
+        ["Paint + primer cost", `$${r.paint.estimatedCost.toFixed(2)}`],
+        ["Flooring / tile boxes cost", `$${r.flooring.estimatedCost.toFixed(2)}`],
+        ["Baseboard molding cost", `$${r.molding.estimatedCost.toFixed(2)}`],
+      ];
+      $("out-table").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join("");
+    }
+
+    $("u-imp").addEventListener("click", () => setUnit("imperial"));
+    $("u-met").addEventListener("click", () => setUnit("metric"));
+    ids.forEach((id) => $(id).addEventListener("input", render));
+    ids.forEach((id) => $(id).addEventListener("change", render));
+    $("btn-csv").addEventListener("click", () => {
+      const blob = new Blob([formatBomCsv(lastResult)], { type: "text/csv;charset=utf-8" });
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "room-materials-bom.csv" });
+      a.click();
+    });
+    $("btn-json").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(JSON.stringify(lastResult, null, 2));
+      $("btn-json").textContent = "Copied!";
+      setTimeout(() => ($("btn-json").textContent = "Copy JSON"), 1400);
+    });
+    render();
+  </script>
+</body>
+</html>
