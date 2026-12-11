@@ -1,5 +1,7 @@
 # Room Material & Renovation Calculator
 
+[![CI](https://github.com/codeaustral-oss/room-material-calc/actions/workflows/ci.yml/badge.svg)](https://github.com/codeaustral-oss/room-material-calc/actions/workflows/ci.yml)
+
 **Live Interactive Calculator:** https://codeaustral-oss.github.io/room-material-calc/
 
 Zero-dependency JavaScript ES module and browser tool that computes an accurate Bill of Materials (BOM) for interior room renovations in both **Imperial (`ft / sq ft / gal`)** and **Metric (`m / m² / L`)** units.
