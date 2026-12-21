@@ -55,3 +55,22 @@ test("CSV BOM export contains header and total row", () => {
   assert.match(csv, /^"Category","Item"/);
   assert.match(csv, /"TOTAL","Estimated Material Budget"/);
 });
+
+test("4 by 3 metre floor separates layout waste from full-carton rounding", () => {
+  const { flooring } = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, boxCoverage: 2 });
+  assert.equal(flooring.wasteArea, 1.2);
+  assert.equal(flooring.neededArea, 13.2);
+  assert.equal(flooring.boxes, 7);
+  assert.equal(flooring.purchasedArea, 14);
+  assert.equal(flooring.cartonRoundingArea, 0.8);
+});
+
+test("exact carton multiple adds no rounding area or extra carton charge", () => {
+  const { flooring } = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, boxCoverage: 1.2, boxUnitPrice: 10 });
+  assert.equal(flooring.wasteArea, 1.2);
+  assert.equal(flooring.neededArea, 13.2);
+  assert.equal(flooring.boxes, 11);
+  assert.equal(flooring.purchasedArea, 13.2);
+  assert.equal(flooring.cartonRoundingArea, 0);
+  assert.equal(flooring.estimatedCost, 110);
+});

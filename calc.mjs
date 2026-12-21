@@ -57,7 +57,11 @@ export function calculateRoomMaterials(input = {}) {
   const primerContainers = includePrimer ? Math.max(1, Math.ceil(rawPrimerUnits)) : 0;
 
   const flooringNeededArea = floorArea * (1 + flooringWaste);
-  const flooringBoxes = Math.max(1, Math.ceil(flooringNeededArea / boxCoverage));
+  const rawBoxes = flooringNeededArea / boxCoverage;
+  const nearestBoxes = Math.round(rawBoxes);
+  const flooringBoxes = Math.max(1, Math.abs(rawBoxes - nearestBoxes) <= Number.EPSILON * rawBoxes * 2
+    ? nearestBoxes : Math.ceil(rawBoxes));
+  const purchasedArea = flooringBoxes * boxCoverage;
 
   const baseboardLinear = Math.max(0, perimeter - doors * doorWidth) * 1.10;
   const crownLinear = perimeter * 1.10;
@@ -101,6 +105,9 @@ export function calculateRoomMaterials(input = {}) {
       layout,
       wastePct: Math.round(flooringWaste * 100),
       neededArea: round(flooringNeededArea),
+      wasteArea: round(floorArea * flooringWaste),
+      purchasedArea: round(purchasedArea),
+      cartonRoundingArea: round(Math.max(0, purchasedArea - flooringNeededArea)),
       boxCoverage: round(boxCoverage),
       boxes: flooringBoxes,
       estimatedCost: round(flooringCost, 2),
