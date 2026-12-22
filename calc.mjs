@@ -124,6 +124,29 @@ export function calculateRoomMaterials(input = {}) {
   };
 }
 
+export function getBomTableRows(res) {
+  const { areaUnit, lenUnit } = res.labels;
+  const { flooring, geometry, paint, molding } = res;
+  const boxWord = flooring.boxes === 1 ? "box" : "boxes";
+  const roundingValue = flooring.cartonRoundingArea === 0
+    ? `0 ${areaUnit} (exact multiple)`
+    : `+${flooring.cartonRoundingArea} ${areaUnit}`;
+  return [
+    ["Floor area", `${geometry.floorArea} ${areaUnit}`],
+    [`Layout waste (+${flooring.wastePct}% ${flooring.layout})`, `+${flooring.wasteArea} ${areaUnit}`],
+    ["Flooring needed incl. waste", `${flooring.neededArea} ${areaUnit}`],
+    ["Full-carton rounding", roundingValue],
+    [`Purchased flooring (${flooring.boxes} ${boxWord} × ${flooring.boxCoverage} ${areaUnit})`, `${flooring.purchasedArea} ${areaUnit}`],
+    ["Room perimeter", `${geometry.perimeter} ${lenUnit}`],
+    ["Gross wall area", `${geometry.grossWallArea} ${areaUnit}`],
+    ["Doors & windows subtracted", `-${geometry.openingsArea} ${areaUnit}`],
+    ["Net paintable surface", `${geometry.paintableArea} ${areaUnit}`],
+    ["Paint + primer cost", `$${paint.estimatedCost.toFixed(2)}`],
+    ["Flooring / tile boxes cost", `$${flooring.estimatedCost.toFixed(2)}`],
+    ["Baseboard molding cost", `$${molding.estimatedCost.toFixed(2)}`],
+  ];
+}
+
 export function formatBomCsv(res) {
   const rows = [
     ["Category", "Item", "Quantity", "Unit", "Est. Cost (USD)"],
@@ -134,6 +157,8 @@ export function formatBomCsv(res) {
   }
   rows.push(
     ["Flooring / Tile", `Boxes (${res.flooring.layout}, +${res.flooring.wastePct}% waste, ${res.flooring.boxCoverage} ${res.labels.areaUnit}/box)`, res.flooring.boxes, "boxes", res.flooring.estimatedCost],
+    ["Flooring / Tile", `Layout waste (+${res.flooring.wastePct}% ${res.flooring.layout})`, res.flooring.wasteArea, res.labels.areaUnit, "Included above"],
+    ["Flooring / Tile", "Full-carton rounding", res.flooring.cartonRoundingArea, res.labels.areaUnit, "Included above"],
     ["Trim", "Baseboard Molding (+10% cuts)", res.molding.baseboardLinear, res.labels.lenUnit, res.molding.estimatedCost],
     ["Trim", "Crown Molding (optional, +10% cuts)", res.molding.crownLinear, res.labels.lenUnit, ""],
     ["TOTAL", "Estimated Material Budget", "", "", res.totals.estimatedMaterialCost],

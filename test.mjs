@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateRoomMaterials, formatBomCsv } from "./calc.mjs";
+import { calculateRoomMaterials, formatBomCsv, getBomTableRows } from "./calc.mjs";
 
 test("imperial 15x12x9 room paint, flooring and baseboard calculations", () => {
   const r = calculateRoomMaterials({
@@ -73,4 +73,40 @@ test("exact carton multiple adds no rounding area or extra carton charge", () =>
   assert.equal(flooring.purchasedArea, 13.2);
   assert.equal(flooring.cartonRoundingArea, 0);
   assert.equal(flooring.estimatedCost, 110);
+});
+
+test("BOM table rows and CSV separate layout waste from full-carton rounding on 4x3m floor", () => {
+  const r = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, boxCoverage: 2, boxUnitPrice: 58 });
+  const rows = Object.fromEntries(getBomTableRows(r));
+  assert.equal(rows["Floor area"], "12 m²");
+  assert.equal(rows["Layout waste (+10% straight)"], "+1.2 m²");
+  assert.equal(rows["Flooring needed incl. waste"], "13.2 m²");
+  assert.equal(rows["Full-carton rounding"], "+0.8 m²");
+  assert.equal(rows["Purchased flooring (7 boxes × 2 m²)"], "14 m²");
+
+  const csv = formatBomCsv(r);
+  assert.match(csv, /"Flooring \/ Tile","Layout waste \(\+10% straight\)","1\.2","m²","Included above"/);
+  assert.match(csv, /"Flooring \/ Tile","Full-carton rounding","0\.8","m²","Included above"/);
+  assert.match(csv, /"TOTAL","Estimated Material Budget","","","611\.67"/);
+});
+
+test("BOM table rows and CSV report zero carton rounding for exact multiples and singular 1 box", () => {
+  const exact = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, boxCoverage: 1.2, boxUnitPrice: 10 });
+  const exactRows = Object.fromEntries(getBomTableRows(exact));
+  assert.equal(exactRows["Layout waste (+10% straight)"], "+1.2 m²");
+  assert.equal(exactRows["Full-carton rounding"], "0 m² (exact multiple)");
+  assert.equal(exactRows["Purchased flooring (11 boxes × 1.2 m²)"], "13.2 m²");
+  assert.match(formatBomCsv(exact), /"Flooring \/ Tile","Full-carton rounding","0","m²","Included above"/);
+
+  const diag = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, layout: "diagonal", boxCoverage: 2.3 });
+  assert.equal(diag.flooring.boxes, 6);
+  assert.equal(diag.flooring.cartonRoundingArea, 0);
+
+  const herr = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, layout: "herringbone", boxCoverage: 1.6 });
+  assert.equal(herr.flooring.boxes, 9);
+  assert.equal(herr.flooring.cartonRoundingArea, 0);
+
+  const single = calculateRoomMaterials({ unit: "metric", length: 4, width: 3, boxCoverage: 15 });
+  const singleRows = Object.fromEntries(getBomTableRows(single));
+  assert.equal(singleRows["Purchased flooring (1 box × 15 m²)"], "15 m²");
 });

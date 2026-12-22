@@ -34,12 +34,16 @@
     @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
     .card h2 { margin: 0 0 14px; font-size: 1rem; letter-spacing: -0.01em; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; align-items: end; }
     .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    @media (max-width: 520px) { .fields, .fields.two { grid-template-columns: 1fr 1fr; } }
+    .fields.flooring-row { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 0.9fr); }
+    @media (max-width: 520px) {
+      .fields, .fields.two, .fields.flooring-row { grid-template-columns: 1fr 1fr; }
+      .fields.flooring-row label:first-child { grid-column: 1 / -1; }
+    }
     label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
     input[type="number"], select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; font: 500 0.94rem var(--mono); color: var(--ink); background: #fff; }
-    input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+    input:focus, select:focus, .btn:focus-visible, .unit-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
     .checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 16px; }
     .checks label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 0.88rem; cursor: pointer; }
     .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -52,6 +56,7 @@
     th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
     th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
     td.num { text-align: right; font-family: var(--mono); font-weight: 600; }
+    .method-note { margin: 12px 0 0; font-size: 0.8rem; color: var(--muted); }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 14px; border-radius: 8px; font: 600 0.86rem var(--sans); cursor: pointer; text-decoration: none; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -78,20 +83,20 @@
       <section class="card" aria-label="Room dimensions and material specs">
         <h2>1. Room Dimensions &amp; Openings</h2>
         <div class="fields">
-          <label>Length (<span class="lu">ft</span>)<input id="length" type="number" step="0.1" min="0.5" value="15" /></label>
-          <label>Width (<span class="lu">ft</span>)<input id="width" type="number" step="0.1" min="0.5" value="12" /></label>
-          <label>Ceiling Height (<span class="lu">ft</span>)<input id="height" type="number" step="0.1" min="1" value="9" /></label>
+          <label><span>Length (<span class="lu">ft</span>)</span><input id="length" type="number" step="0.1" min="0.5" value="15" /></label>
+          <label><span>Width (<span class="lu">ft</span>)</span><input id="width" type="number" step="0.1" min="0.5" value="12" /></label>
+          <label><span>Ceiling Height (<span class="lu">ft</span>)</span><input id="height" type="number" step="0.1" min="1" value="9" /></label>
         </div>
         <div class="fields two">
-          <label>Doors (subtracted)<input id="doors" type="number" step="1" min="0" value="1" /></label>
-          <label>Windows (subtracted)<input id="windows" type="number" step="1" min="0" value="2" /></label>
+          <label><span>Doors (subtracted)</span><input id="doors" type="number" step="1" min="0" value="1" /></label>
+          <label><span>Windows (subtracted)</span><input id="windows" type="number" step="1" min="0" value="2" /></label>
         </div>
 
         <h2>2. Paint &amp; Primer Specs</h2>
         <div class="fields">
-          <label>Paint Coats<input id="coats" type="number" min="1" max="4" value="2" /></label>
-          <label>Coverage (<span class="cu">sq ft/gal</span>)<input id="paintCoverage" type="number" step="1" min="1" value="350" /></label>
-          <label>Price / <span class="pu">gal</span> ($)<input id="paintUnitPrice" type="number" step="1" min="0" value="42" /></label>
+          <label><span>Paint Coats</span><input id="coats" type="number" min="1" max="4" value="2" /></label>
+          <label><span>Coverage (<span class="cu">sq ft/gal</span>)</span><input id="paintCoverage" type="number" step="1" min="1" value="350" /></label>
+          <label><span>Price / <span class="pu">gal</span> ($)</span><input id="paintUnitPrice" type="number" step="1" min="0" value="42" /></label>
         </div>
         <div class="checks">
           <label><input id="includeCeiling" type="checkbox" /> Include ceiling paint</label>
@@ -99,20 +104,20 @@
         </div>
 
         <h2>3. Flooring / Tile &amp; Molding</h2>
-        <div class="fields">
-          <label>Pattern Waste
+        <div class="fields flooring-row">
+          <label><span>Pattern Waste</span>
             <select id="layout">
               <option value="straight">Straight (+10%)</option>
               <option value="diagonal">Diagonal (+15%)</option>
               <option value="herringbone">Herringbone (+20%)</option>
             </select>
           </label>
-          <label>Box Coverage (<span class="au">sq ft</span>)<input id="boxCoverage" type="number" step="0.1" min="0.1" value="20" /></label>
-          <label>Price / Box ($)<input id="boxUnitPrice" type="number" step="1" min="0" value="58" /></label>
+          <label><span>Box Coverage (<span class="au">sq ft</span>)</span><input id="boxCoverage" type="number" step="0.01" min="0.1" value="20" /></label>
+          <label><span>Price / Box ($)</span><input id="boxUnitPrice" type="number" step="1" min="0" value="58" /></label>
         </div>
         <div class="fields two">
-          <label>Baseboard Price / <span class="lu">ft</span> ($)<input id="trimUnitPrice" type="number" step="0.1" min="0" value="2.1" /></label>
-          <label>Primer Price / <span class="pu">gal</span> ($)<input id="primerUnitPrice" type="number" step="1" min="0" value="28" /></label>
+          <label><span>Baseboard Price / <span class="lu">ft</span> ($)</span><input id="trimUnitPrice" type="number" step="0.1" min="0" value="2.1" /></label>
+          <label><span>Primer Price / <span class="pu">gal</span> ($)</span><input id="primerUnitPrice" type="number" step="1" min="0" value="28" /></label>
         </div>
       </section>
 
@@ -127,7 +132,7 @@
           <div class="kpi">
             <div class="k-label">Flooring / Tile Needed</div>
             <div class="k-val" id="out-boxes">0 boxes</div>
-            <div class="k-sub" id="out-floor-area">0 sq ft incl. waste</div>
+            <div class="k-sub" id="out-floor-area">0 sq ft needed · 0 sq ft in full boxes</div>
           </div>
           <div class="kpi">
             <div class="k-label">Paint Required</div>
@@ -145,6 +150,7 @@
           <thead><tr><th>Metric</th><th style="text-align:right">Value</th></tr></thead>
           <tbody id="out-table"></tbody>
         </table>
+        <p class="method-note">Flooring rounds up to full boxes after layout waste; exact multiples add 0 rounding.</p>
 
         <div class="actions">
           <button type="button" class="btn primary" id="btn-csv">Download BOM (CSV)</button>
@@ -161,7 +167,7 @@
   </div>
 
   <script type="module">
-    import { calculateRoomMaterials, formatBomCsv } from "./calc.mjs";
+    import { calculateRoomMaterials, formatBomCsv, getBomTableRows } from "./calc.mjs";
     let unit = "imperial";
     let lastResult = null;
     const $ = (id) => document.getElementById(id);
@@ -209,26 +215,27 @@
       });
       lastResult = r;
       const { areaUnit, lenUnit, paintUnit } = r.labels;
+      const boxWord = r.flooring.boxes === 1 ? "box" : "boxes";
       $("out-total").textContent = `$${r.totals.estimatedMaterialCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
       $("out-per-area").textContent = `$${r.totals.costPerAreaUnit} / ${areaUnit}`;
-      $("out-boxes").textContent = `${r.flooring.boxes} boxes`;
-      $("out-floor-area").textContent = `${r.flooring.neededArea} ${areaUnit} (+${r.flooring.wastePct}% ${r.flooring.layout})`;
+      $("out-boxes").textContent = `${r.flooring.boxes} ${boxWord}`;
+      $("out-floor-area").textContent = `${r.flooring.neededArea} ${areaUnit} needed · ${r.flooring.purchasedArea} ${areaUnit} in full ${boxWord}`;
       $("out-paint").textContent = `${r.paint.containers} ${paintUnit}`;
       $("out-paint-sub").textContent = `${r.paint.exactUnits} ${paintUnit} exact` + (r.paint.includePrimer ? ` + ${r.paint.primerContainers} ${paintUnit} primer` : "");
       $("out-trim").textContent = `${r.molding.baseboardLinear} ${lenUnit}`;
       $("out-crown").textContent = `Crown molding: ${r.molding.crownLinear} ${lenUnit}`;
 
-      const rows = [
-        ["Floor area", `${r.geometry.floorArea} ${areaUnit}`],
-        ["Room perimeter", `${r.geometry.perimeter} ${lenUnit}`],
-        ["Gross wall area", `${r.geometry.grossWallArea} ${areaUnit}`],
-        ["Doors & windows subtracted", `-${r.geometry.openingsArea} ${areaUnit}`],
-        ["Net paintable surface", `${r.geometry.paintableArea} ${areaUnit}`],
-        ["Paint + primer cost", `$${r.paint.estimatedCost.toFixed(2)}`],
-        ["Flooring / tile boxes cost", `$${r.flooring.estimatedCost.toFixed(2)}`],
-        ["Baseboard molding cost", `$${r.molding.estimatedCost.toFixed(2)}`],
-      ];
-      $("out-table").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join("");
+      const tbody = $("out-table");
+      tbody.replaceChildren(...getBomTableRows(r).map(([k, v]) => {
+        const tr = document.createElement("tr");
+        const tdK = document.createElement("td");
+        tdK.textContent = k;
+        const tdV = document.createElement("td");
+        tdV.className = "num";
+        tdV.textContent = v;
+        tr.append(tdK, tdV);
+        return tr;
+      }));
     }
 
     $("u-imp").addEventListener("click", () => setUnit("imperial"));
@@ -236,9 +243,10 @@
     ids.forEach((id) => $(id).addEventListener("input", render));
     ids.forEach((id) => $(id).addEventListener("change", render));
     $("btn-csv").addEventListener("click", () => {
-      const blob = new Blob([formatBomCsv(lastResult)], { type: "text/csv;charset=utf-8" });
-      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "room-materials-bom.csv" });
+      const url = URL.createObjectURL(new Blob([formatBomCsv(lastResult)], { type: "text/csv;charset=utf-8" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: "room-materials-bom.csv" });
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     $("btn-json").addEventListener("click", async () => {
       await navigator.clipboard.writeText(JSON.stringify(lastResult, null, 2));
